@@ -30,6 +30,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -61,6 +62,7 @@ class ApiIntegracaoTest {
     @Autowired MockMvc mvc;
     @Autowired RelogioAjustavel relogio;
     @Autowired PedidoRepository pedidos;
+    @Autowired br.com.deliverymds.api.repositorio.ProdutoFotoRepository fotos;
     @Autowired ProdutoRepository produtos;
     @Autowired CategoriaRepository categorias;
     @Autowired RegiaoEntregaRepository regioes;
@@ -74,6 +76,7 @@ class ApiIntegracaoTest {
     @BeforeEach
     void prepararDados() {
         pedidos.deleteAll();
+        fotos.deleteAll();
         produtos.deleteAll();
         categorias.deleteAll();
         regioes.deleteAll();
@@ -284,6 +287,70 @@ class ApiIntegracaoTest {
                 .andExpect(jsonPath("$.bairros.length()").value(2));
         criarPedido("Pampulha", item(abacaxi, "1"), "PIX", null)
                 .andExpect(jsonPath("$.taxaEntrega").value(12.00));
+    }
+
+    @Test
+    void lojaEnviaFotoEClienteVe() throws Exception {
+        String token = entrar();
+        byte[] jpeg = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0, 0, 16, 'J', 'F', 'I', 'F'};
+
+        mvc.perform(put("/api/admin/produtos/{id}/foto", banana.getId()).contentType(MediaType.IMAGE_JPEG)
+                        .content(jpeg))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(put("/api/admin/produtos/{id}/foto", banana.getId()).header("Authorization", token)
+                        .contentType(MediaType.IMAGE_JPEG).content("isto não é imagem".getBytes()))
+                .andExpect(status().isUnprocessableContent());
+
+        String resposta = mvc.perform(put("/api/admin/produtos/{id}/foto", banana.getId())
+                        .header("Authorization", token).contentType(MediaType.IMAGE_JPEG).content(jpeg))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        String url = JsonPath.read(resposta, "$.fotoUrl");
+        org.assertj.core.api.Assertions.assertThat(url).startsWith("/api/produtos/" + banana.getId() + "/foto?v=");
+
+        mvc.perform(get("/api/produtos/{id}/foto", banana.getId()))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Content-Type", "image/jpeg"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content().bytes(jpeg));
+
+        mvc.perform(delete("/api/admin/produtos/{id}/foto", banana.getId()).header("Authorization", token))
+                .andExpect(jsonPath("$.fotoUrl").doesNotExist());
+        mvc.perform(get("/api/produtos/{id}/foto", banana.getId())).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void trocaDeSenha() throws Exception {
+        String token = entrar();
+        mvc.perform(put("/api/auth/senha").header("Authorization", token).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"senhaAtual\":\"errada\",\"novaSenha\":\"novaSenha123\"}"))
+                .andExpect(status().isUnprocessableContent());
+        mvc.perform(put("/api/auth/senha").header("Authorization", token).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"senhaAtual\":\"senha12345\",\"novaSenha\":\"curta\"}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(put("/api/auth/senha").header("Authorization", token).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"senhaAtual\":\"senha12345\",\"novaSenha\":\"novaSenha123\"}"))
+                .andExpect(status().isNoContent());
+        mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"admin@teste.com\",\"senha\":\"novaSenha123\"}"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void bloqueiaDepoisDeCincoSenhasErradas() throws Exception {
+        usuarios.save(new Usuario("Outro", "outro@teste.com", codificador.encode("senha12345"), Papel.DONO));
+        for (int i = 0; i < 5; i++) {
+            mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"email\":\"outro@teste.com\",\"senha\":\"errada\"}"))
+                    .andExpect(status().isUnauthorized());
+        }
+        // Mesmo com a senha certa, fica bloqueado por um tempo.
+        mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"outro@teste.com\",\"senha\":\"senha12345\"}"))
+                .andExpect(status().isTooManyRequests());
+        relogio.definir(DENTRO.plusMinutes(16).atZone(BH));
+        mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"outro@teste.com\",\"senha\":\"senha12345\"}"))
+                .andExpect(status().isOk());
     }
 
     // ---------- Auxiliares ----------

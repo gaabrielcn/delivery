@@ -2,6 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { forkJoin } from 'rxjs';
 import { FotoProduto } from '../compartilhado/foto-produto';
+import { compactarImagem } from '../compartilhado/imagem';
 import { ApiService } from '../core/api.service';
 import { mensagemDeErro, porUnidade, reais } from '../core/formato';
 import { Categoria, Produto, UnidadeVenda } from '../core/modelos';
@@ -70,9 +71,20 @@ interface Formulario {
           </div>
         </div>
         <div class="campo">
-          <label for="p-foto">Endereço da foto <span class="opcional">(opcional)</span></label>
-          <input id="p-foto" name="foto" type="url" placeholder="https://..." [(ngModel)]="f.fotoUrl" />
-          <span class="dica">Cole o link de uma imagem. O envio de fotos direto do celular vem numa próxima versão.</span>
+          <span class="rotulo">Foto</span>
+          <div class="foto-editor">
+            <app-foto-produto class="previa" [url]="previa() ?? (removerFoto() ? null : f.fotoUrl || null)" [nome]="f.nome || '?'" />
+            <div class="foto-acoes">
+              <label class="botao contorno pequeno">
+                {{ temFoto(f) ? 'Trocar foto' : 'Escolher foto' }}
+                <input type="file" accept="image/*" class="visualmente-oculto" (change)="escolherFoto($event)" />
+              </label>
+              @if (temFoto(f)) {
+                <button type="button" class="link-botao" (click)="tirarFoto()">Remover foto</button>
+              }
+              <span class="dica">Tire a foto com fundo limpo e boa luz. Ela é reduzida automaticamente antes de enviar.</span>
+            </div>
+          </div>
         </div>
         <div class="campo">
           <label for="p-desc">Descrição <span class="opcional">(opcional)</span></label>
@@ -120,6 +132,10 @@ interface Formulario {
     .cabecalho h1 { margin: 0 auto 0 0; }
     .cabecalho input { max-width: 260px; }
     .editor { background: #fff; border-radius: var(--raio); padding: 1.5rem; margin-bottom: 1.5rem; border: 2px solid var(--laranja); }
+    .foto-editor { display: flex; gap: 1.25rem; align-items: center; flex-wrap: wrap; }
+    .previa { width: 180px; }
+    .foto-acoes { display: flex; flex-direction: column; align-items: flex-start; gap: 0.5rem; max-width: 320px; }
+    .dica { font-size: 0.85rem; color: var(--cinza); }
     .opcoes { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; min-height: 46px; align-items: center; }
     .opcoes label { display: flex; gap: 0.4rem; align-items: center; }
     .opcional { font-weight: 400; color: var(--cinza); }
@@ -146,6 +162,9 @@ export class ProdutosAdmin {
   protected readonly erro = signal<string | null>(null);
   protected readonly mensagem = signal<string | null>(null);
   protected readonly salvando = signal(false);
+  protected readonly previa = signal<string | null>(null);
+  protected readonly removerFoto = signal(false);
+  private novaFoto: Blob | null = null;
 
   protected readonly visiveis = computed(() => {
     const termo = semAcento(this.busca());
@@ -167,6 +186,7 @@ export class ProdutosAdmin {
 
   novo(): void {
     this.mensagem.set(null);
+    this.limparFoto();
     this.form.set({
       id: null, nome: '', descricao: '', categoriaId: null, unidadeVenda: 'KG',
       preco: null, fotoUrl: '', disponivel: true, ativo: true,
@@ -176,6 +196,7 @@ export class ProdutosAdmin {
 
   editar(p: Produto): void {
     this.mensagem.set(null);
+    this.limparFoto();
     this.form.set({
       id: p.id, nome: p.nome, descricao: p.descricao ?? '', categoriaId: p.categoriaId, unidadeVenda: p.unidadeVenda,
       preco: p.preco, fotoUrl: p.fotoUrl ?? '', disponivel: p.disponivel, ativo: p.ativo,
@@ -197,23 +218,76 @@ export class ProdutosAdmin {
         ...dados,
         categoriaId: f.categoriaId,
         preco: Math.round(Number(f.preco) * 100) / 100,
-        fotoUrl: f.fotoUrl.trim() || null,
+        fotoUrl: this.removerFoto() ? null : f.fotoUrl.trim() || null,
         descricao: f.descricao.trim() || null,
       })
       .subscribe({
         next: (salvo) => {
-          this.produtos.update((lista) =>
-            id ? lista.map((p) => (p.id === id ? salvo : p)) : [...lista, salvo].sort((a, b) => a.nome.localeCompare(b.nome)),
-          );
-          this.form.set(null);
-          this.salvando.set(false);
-          this.mensagem.set(`${salvo.nome} salvo.`);
+          const foto = this.novaFoto
+            ? this.api.adminEnviarFoto(salvo.id, this.novaFoto)
+            : this.removerFoto() && f.fotoUrl
+              ? this.api.adminRemoverFoto(salvo.id)
+              : null;
+          if (!foto) {
+            this.concluir(id, salvo);
+            return;
+          }
+          foto.subscribe({
+            next: (comFoto) => this.concluir(id, comFoto),
+            error: (e) => {
+              this.concluir(id, salvo);
+              this.erro.set(`${salvo.nome} foi salvo, mas a foto não: ${mensagemDeErro(e)}`);
+            },
+          });
         },
         error: (e) => {
           this.erro.set(mensagemDeErro(e));
           this.salvando.set(false);
         },
       });
+  }
+
+  private concluir(id: number | null, salvo: Produto): void {
+    this.produtos.update((lista) =>
+      id ? lista.map((p) => (p.id === id ? salvo : p)) : [...lista, salvo].sort((a, b) => a.nome.localeCompare(b.nome)),
+    );
+    this.form.set(null);
+    this.salvando.set(false);
+    this.limparFoto();
+    this.mensagem.set(`${salvo.nome} salvo.`);
+  }
+
+  temFoto(f: Formulario): boolean {
+    return !!this.previa() || (!!f.fotoUrl && !this.removerFoto());
+  }
+
+  async escolherFoto(evento: Event): Promise<void> {
+    const input = evento.target as HTMLInputElement;
+    const arquivo = input.files?.[0];
+    input.value = '';
+    if (!arquivo) return;
+    try {
+      const imagem = await compactarImagem(arquivo);
+      this.limparFoto();
+      this.novaFoto = imagem;
+      this.previa.set(URL.createObjectURL(imagem));
+      this.erro.set(null);
+    } catch (e) {
+      this.erro.set(e instanceof Error ? e.message : 'Não foi possível ler a imagem.');
+    }
+  }
+
+  tirarFoto(): void {
+    this.limparFoto();
+    this.removerFoto.set(true);
+  }
+
+  private limparFoto(): void {
+    const atual = this.previa();
+    if (atual) URL.revokeObjectURL(atual);
+    this.previa.set(null);
+    this.novaFoto = null;
+    this.removerFoto.set(false);
   }
 
   alternarDisponivel(p: Produto): void {

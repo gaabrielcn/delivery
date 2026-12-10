@@ -37,7 +37,7 @@ public class SegurancaConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/categorias", "/api/produtos", "/api/produtos/*",
-                                "/api/entrega/**", "/api/pedidos/*").permitAll()
+                                "/api/produtos/*/foto", "/api/entrega/**", "/api/pedidos/*").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/pedidos", "/api/pedidos/*/confirmar",
                                 "/api/pedidos/*/cancelar").permitAll()
                         .requestMatchers("/error").permitAll()

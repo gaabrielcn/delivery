@@ -49,6 +49,7 @@ Isso **não** acontece em produção. Os dados reais serão cadastrados pelo pai
 | GET | `/api/categorias` | Categorias ativas |
 | GET | `/api/produtos?categoriaId=&busca=` | Vitrine (busca ignora acentos) |
 | GET | `/api/produtos/{id}` | Um produto |
+| GET | `/api/produtos/{id}/foto` | Foto do produto |
 | GET | `/api/entrega/bairros` | Bairros atendidos e a taxa de cada um |
 | GET | `/api/entrega/frete?bairro=&subtotal=` | Prévia do frete no carrinho |
 | GET | `/api/entrega/horario` | Se um pedido feito agora é entregue hoje |
@@ -65,11 +66,13 @@ cabeçalho `Authorization: Bearer <token>`.
 | Método | Caminho | Para quê |
 | --- | --- | --- |
 | GET | `/api/auth/eu` | Quem está logado |
+| PUT | `/api/auth/senha` | Trocar a própria senha |
 | GET/POST | `/api/admin/categorias` | Listar e criar categorias |
 | PUT | `/api/admin/categorias/{id}` | Editar categoria |
 | GET/POST | `/api/admin/produtos` | Listar e criar produtos |
 | GET/PUT | `/api/admin/produtos/{id}` | Ver e editar produto |
 | PATCH | `/api/admin/produtos/{id}/disponibilidade` | Marcar "em falta" ou disponível |
+| PUT/DELETE | `/api/admin/produtos/{id}/foto` | Enviar (corpo = imagem JPG, PNG ou WebP, até 2 MB) ou remover a foto |
 | GET/POST | `/api/admin/regioes` | Listar e criar regiões de entrega |
 | PUT | `/api/admin/regioes/{id}` | Editar região (taxa, frete grátis, bairros, atendida) |
 | GET | `/api/admin/pedidos?status=` | Fila de pedidos (sem filtro: os em aberto, mais antigos primeiro) |
@@ -78,6 +81,8 @@ cabeçalho `Authorization: Bearer <token>`.
 
 ## Regras implementadas
 
+- **Login:** depois de 5 senhas erradas seguidas, o e-mail fica bloqueado por 15 minutos.
+- **Fotos:** ficam guardadas no próprio banco. O painel reduz a imagem antes de enviar (até 1000 px).
 - **Horário:** pedidos até 16h (segunda a sexta) e até 12h (sábado) são entregues no mesmo dia. Fora disso,
   o pedido fica `AGUARDANDO_CONFIRMACAO` com a data do próximo dia de entrega, e o cliente confirma ou cancela.
   Domingo não tem entrega. Feriados ainda não são considerados.

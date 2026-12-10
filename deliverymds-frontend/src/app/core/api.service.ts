@@ -72,6 +72,17 @@ export class ApiService {
   adminDisponibilidade(id: number, disponivel: boolean) {
     return this.http.patch<Produto>(`${this.base}/admin/produtos/${id}/disponibilidade`, { disponivel });
   }
+  adminEnviarFoto(id: number, imagem: Blob) {
+    return this.http.put<Produto>(`${this.base}/admin/produtos/${id}/foto`, imagem, {
+      headers: { 'Content-Type': imagem.type || 'image/jpeg' },
+    });
+  }
+  adminRemoverFoto(id: number) {
+    return this.http.delete<Produto>(`${this.base}/admin/produtos/${id}/foto`);
+  }
+  trocarSenha(senhaAtual: string, novaSenha: string) {
+    return this.http.put<void>(`${this.base}/auth/senha`, { senhaAtual, novaSenha });
+  }
   adminCategorias() {
     return this.http.get<Categoria[]>(`${this.base}/admin/categorias`);
   }

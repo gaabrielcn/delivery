@@ -29,6 +29,11 @@ export const routes: Routes = [
         loadComponent: () => import('./admin/categorias').then((m) => m.CategoriasAdmin),
       },
       {
+        path: 'conta',
+        title: 'Minha conta | Painel',
+        loadComponent: () => import('./admin/conta').then((m) => m.Conta),
+      },
+      {
         path: 'entrega',
         title: 'Regiões de entrega | Painel',
         loadComponent: () => import('./admin/regioes').then((m) => m.RegioesAdmin),

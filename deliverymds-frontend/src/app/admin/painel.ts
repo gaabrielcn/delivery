@@ -16,7 +16,7 @@ import { AuthService } from '../core/auth.service';
           <a routerLink="entrega" routerLinkActive="ativo">Entrega</a>
         </nav>
         <div class="usuario">
-          <span>{{ auth.sessao()?.usuario?.nome }}</span>
+          <a routerLink="conta">{{ auth.sessao()?.usuario?.nome }}</a>
           <a routerLink="/" target="_blank">Ver site</a>
           <button type="button" class="link-botao" (click)="auth.sair()">Sair</button>
         </div>

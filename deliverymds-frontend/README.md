@@ -27,6 +27,7 @@ O endereço da API fica em `src/environments/environment.development.ts` (no com
 | `/admin/produtos` | Cadastro de produtos, preço e "em falta" |
 | `/admin/categorias` | Categorias e ordem no site |
 | `/admin/entrega` | Regiões, taxas e bairros atendidos |
+| `/admin/conta` | Trocar a própria senha |
 
 ## Testes
 

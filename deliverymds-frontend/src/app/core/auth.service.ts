@@ -46,7 +46,8 @@ function valida(sessao: Sessao | null): Sessao | null {
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const auth = inject(AuthService);
-  const ehAdmin = req.url.startsWith(`${environment.apiUrl}/api/admin`);
+  const ehAdmin =
+    req.url.startsWith(`${environment.apiUrl}/api/admin`) || req.url.startsWith(`${environment.apiUrl}/api/auth/senha`);
   const token = ehAdmin ? auth.token() : null;
   const pedido = token ? req.clone({ setHeaders: { Authorization: `Bearer ${token}` } }) : req;
   return next(pedido).pipe(
