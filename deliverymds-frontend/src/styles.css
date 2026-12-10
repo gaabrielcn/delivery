@@ -12,8 +12,8 @@
   --fundo: #ffffff;
   --fundo-2: #f2f5ef;
 
-  --fonte-titulo: 'Fredoka', 'Trebuchet MS', sans-serif;
-  --fonte-texto: 'Atkinson Hyperlegible Next', 'Segoe UI', Arial, sans-serif;
+  --fonte-titulo: 'Poppins', 'Segoe UI', Arial, sans-serif;
+  --fonte-texto: 'Poppins', 'Segoe UI', Arial, sans-serif;
 
   --raio: 14px;
   --raio-pequeno: 8px;
@@ -33,8 +33,8 @@ html {
 body {
   margin: 0;
   font-family: var(--fonte-texto);
-  font-size: 1.0625rem;
-  line-height: 1.55;
+  font-size: 1rem;
+  line-height: 1.6;
   color: var(--tinta);
   background: var(--fundo);
 }
@@ -43,8 +43,9 @@ h1,
 h2,
 h3 {
   font-family: var(--fonte-titulo);
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1.15;
+  letter-spacing: -0.01em;
   margin: 0 0 0.5em;
   color: var(--mata);
 }
@@ -88,7 +89,7 @@ img {
   padding: 0.6rem 1.25rem;
   border: 2px solid transparent;
   border-radius: 999px;
-  font: 700 1rem var(--fonte-texto);
+  font: 600 1rem var(--fonte-texto);
   text-decoration: none;
   cursor: pointer;
   background: var(--mata);
