@@ -46,19 +46,17 @@ Até o momento, a base de dados contém informações sobre **produtos**. A part
 
 ### Pré-requisitos
 
-- **Java 11** ou superior
+- **Java 21** (para a API)
 - **Node.js** (para o front-end)
-- **PostgreSQL** (configurado corretamente)
+- **PostgreSQL**
 
-### Configuração do Banco de Dados
+### Back-end (API)
 
-Para rodar o back-end, você precisará configurar o banco de dados **PostgreSQL** localmente.
+Veja o passo a passo em [`deliverymds-backend/README.md`](deliverymds-backend/README.md).
+Resumo: crie o banco `delivery_db` e rode `mvnw.cmd spring-boot:run` (Windows) dentro de `deliverymds-backend`.
 
-1. Crie um banco de dados no PostgreSQL chamado `delivery_db`.
-2. Se você não alterou a configuração do banco no código, ele irá conectar automaticamente ao banco `delivery_db` com as credenciais padrão:
-   - **Usuário**: `postgres`
-   - **Senha**: `123`
-   
-Caso precise modificar essas configurações, edite o arquivo `src/main/resources/application.properties` 
+### Front-end
 
+Dentro de `deliverymds-frontend`, rode `npm install` e depois `npm start`. O site abre em `http://localhost:4200`.
 
+> O front-end atual ainda usa os endereços da API antiga. Ele será refeito na etapa 3 do plano.

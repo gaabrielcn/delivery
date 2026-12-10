@@ -1,0 +1,41 @@
+spring:
+  application:
+    name: delivery-api
+  profiles:
+    default: dev
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/delivery_db}
+    username: ${DB_USER:postgres}
+    password: ${DB_PASSWORD:}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+
+server:
+  port: ${PORT:8080}
+  error:
+    include-message: always
+
+app:
+  fuso-horario: America/Sao_Paulo
+  horario:
+    # Último horário para pedidos entregues no mesmo dia. Domingo não tem entrega.
+    limite-dias-uteis: "16:00"
+    limite-sabado: "12:00"
+  jwt:
+    segredo: ${JWT_SEGREDO:}
+    validade-horas: 12
+  cors:
+    origens: ${CORS_ORIGENS:http://localhost:4200}
+  usuarios-iniciais:
+    # Usados só quando o banco não tem nenhum usuário (primeira vez em produção).
+    dono-nome: ${DONO_NOME:Dono}
+    dono-email: ${DONO_EMAIL:}
+    dono-senha: ${DONO_SENHA:}
