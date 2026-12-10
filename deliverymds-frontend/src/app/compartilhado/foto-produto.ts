@@ -1,6 +1,6 @@
 import { Component, computed, input, signal } from '@angular/core';
 
-/** Foto redonda do produto (no formato da logo). Sem foto, mostra a inicial do nome. */
+/** Foto do produto em retângulo 4:3 com cantos arredondados. Sem foto, mostra a inicial do nome. */
 @Component({
   selector: 'app-foto-produto',
   template: `
@@ -14,17 +14,17 @@ import { Component, computed, input, signal } from '@angular/core';
   `,
   styles: `
     .moldura {
-      aspect-ratio: 1;
+      aspect-ratio: 4 / 3;
       width: 100%;
-      border-radius: 50%;
-      border: 6px solid var(--laranja);
+      border-radius: 12px;
       background: var(--fundo-2);
       overflow: hidden;
       display: grid;
       place-items: center;
     }
     .moldura.pequena {
-      border-width: 3px;
+      aspect-ratio: 1;
+      border-radius: 8px;
     }
     img {
       width: 100%;
@@ -33,7 +33,8 @@ import { Component, computed, input, signal } from '@angular/core';
     }
     .inicial {
       font: 600 clamp(2rem, 6vw, 3rem) var(--fonte-titulo);
-      color: var(--mata-2);
+      color: var(--folha);
+      opacity: 0.6;
     }
     .pequena .inicial {
       font-size: 1.2rem;

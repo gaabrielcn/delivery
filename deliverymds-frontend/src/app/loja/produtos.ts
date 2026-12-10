@@ -54,8 +54,6 @@ function semAcento(texto: string): string {
               </p>
               @if (!p.disponivel) {
                 <span class="etiqueta falta">Em falta hoje</span>
-              } @else if (p.unidadeVenda === 'KG') {
-                <span class="dica">Peso aproximado</span>
               }
             </div>
             <app-seletor-quantidade [produto]="p" />
@@ -120,8 +118,7 @@ function semAcento(texto: string): string {
       gap: 0.75rem;
     }
     .produto app-foto-produto {
-      width: 78%;
-      align-self: center;
+      width: 100%;
     }
     .indisponivel app-foto-produto {
       filter: grayscale(0.8);
