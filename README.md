@@ -2,7 +2,7 @@
 
 O **Delivery** é uma plataforma de delivery desenvolvida para hortifrutis, permitindo que os clientes realizem pedidos online de produtos frescos. O projeto é composto por duas partes principais:
 
-- **Front-end**: Aplicação desenvolvida com **Angular** (utilizando **HTML**, **CSS**, **JavaScript** e **TypeScript**).
+- **Front-end**: Site do cliente e painel da loja em **Angular 22** (TypeScript).
 - **Back-end**: API desenvolvida com **Spring Boot** e **Maven** para gerenciar dependências e build, com a utilização de **PostgreSQL** para persistência dos dados.
 
 ## Tabela de Conteúdo
@@ -57,6 +57,5 @@ Resumo: crie o banco `delivery_db` e rode `mvnw.cmd spring-boot:run` (Windows) d
 
 ### Front-end
 
-Dentro de `deliverymds-frontend`, rode `npm install` e depois `npm start`. O site abre em `http://localhost:4200`.
-
-> O front-end atual ainda usa os endereços da API antiga. Ele será refeito na etapa 3 do plano.
+Dentro de `deliverymds-frontend`, rode `npm install` e depois `npm start`. O site abre em `http://localhost:4200`
+e o painel da loja em `http://localhost:4200/admin`. Detalhes em [`deliverymds-frontend/README.md`](deliverymds-frontend/README.md).

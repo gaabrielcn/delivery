@@ -73,7 +73,7 @@ public class SegurancaConfig {
     }
 
     @Bean
-    CorsConfigurationSource cors(AppProperties props) {
+    CorsConfigurationSource corsConfigurationSource(AppProperties props) {
         CorsConfiguration config = new CorsConfiguration();
         config.setAllowedOrigins(props.cors().origens());
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
