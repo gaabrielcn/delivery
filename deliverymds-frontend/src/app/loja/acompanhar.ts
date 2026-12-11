@@ -1,10 +1,14 @@
-import { Component, DestroyRef, computed, inject, input, signal } from '@angular/core';
+import { Component, DOCUMENT, DestroyRef, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ApiService } from '../core/api.service';
-import { dataCurta, dataHora, mensagemDeErro, quantidade, reais } from '../core/formato';
+import { dataCurta, dataHora, horaCompleta, mensagemDeErro, quantidade, reais } from '../core/formato';
 import { NOME_PAGAMENTO, NOME_STATUS, Pedido, StatusPedido } from '../core/modelos';
 
 const ETAPAS: StatusPedido[] = ['RECEBIDO', 'EM_SEPARACAO', 'SAIU_PARA_ENTREGA', 'ENTREGUE'];
+/** De quanto em quanto tempo a página busca o status do pedido. */
+const INTERVALO_MS = 10_000;
+/** Tempo mínimo do ícone girando, para dar para ver que atualizou. */
+const GIRO_MINIMO_MS = 700;
 
 @Component({
   selector: 'app-acompanhar',
@@ -18,6 +22,23 @@ const ETAPAS: StatusPedido[] = ['RECEBIDO', 'EM_SEPARACAO', 'SAIU_PARA_ENTREGA',
       } @else if (pedido(); as p) {
         <h1>{{ titulo() }}</h1>
         <p class="sub">Pedido feito em {{ dataHora(p.criadoEm) }} · entrega {{ dataCurta(p.dataEntregaPrevista) }}</p>
+
+        @if (acompanhando()) {
+          <button type="button" class="atualizacao" [class.falha]="semConexao()" (click)="carregar()"
+                  title="Atualiza sozinho a cada 10 segundos. Toque para atualizar agora.">
+            <svg [class.girando]="carregando()" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+              <path d="M20 12a8 8 0 1 1-2.34-5.66" />
+              <path d="M20 4v5h-5" />
+            </svg>
+            @if (semConexao()) {
+              <span>Sem conexão. Tentando de novo…</span>
+            } @else if (atualizadoEm(); as hora) {
+              <span>Atualizado às {{ horaCompleta(hora) }}</span>
+            } @else {
+              <span>Atualizando…</span>
+            }
+          </button>
+        }
 
         @if (p.status === 'AGUARDANDO_CONFIRMACAO') {
           <div class="confirmar">
@@ -40,7 +61,6 @@ const ETAPAS: StatusPedido[] = ['RECEBIDO', 'EM_SEPARACAO', 'SAIU_PARA_ENTREGA',
               </li>
             }
           </ol>
-          <p class="dica">Esta página se atualiza sozinha.</p>
         }
 
         @if (erro()) {
@@ -88,7 +108,19 @@ const ETAPAS: StatusPedido[] = ['RECEBIDO', 'EM_SEPARACAO', 'SAIU_PARA_ENTREGA',
   `,
   styles: `
     .pagina { padding-top: 2rem; max-width: 860px; }
-    .sub { color: var(--cinza); }
+    .sub { color: var(--cinza); margin-bottom: 0.25rem; }
+    .atualizacao {
+      display: inline-flex; align-items: center; gap: 0.45rem;
+      background: none; border: 0; padding: 0.35rem 0; margin: 0;
+      font: inherit; font-size: 0.9rem; color: var(--cinza); cursor: pointer;
+    }
+    .atualizacao:hover span { text-decoration: underline; }
+    .atualizacao svg { fill: none; stroke: var(--mata); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+    .atualizacao.falha { color: var(--tomate); }
+    .atualizacao.falha svg { stroke: currentColor; }
+    .girando { animation: girar 0.8s linear infinite; }
+    @keyframes girar { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { .girando { opacity: 0.4; } }
     .confirmar { background: var(--laranja-claro); border-radius: var(--raio); padding: 1.25rem 1.5rem; margin: 1.5rem 0; }
     .acoes { display: flex; flex-wrap: wrap; gap: 0.75rem; }
     .etapas { list-style: none; padding: 0; margin: 2rem 0 0.5rem; display: grid; grid-template-columns: repeat(4, 1fr); counter-reset: etapa; }
@@ -126,6 +158,14 @@ export class Acompanhar {
   protected readonly pedido = signal<Pedido | null>(null);
   protected readonly erro = signal<string | null>(null);
   protected readonly agindo = signal(false);
+  protected readonly carregando = signal(false);
+  protected readonly semConexao = signal(false);
+  protected readonly atualizadoEm = signal<Date | null>(null);
+  /** Pedido ainda pode mudar de status: a página continua buscando. */
+  protected readonly acompanhando = computed(() => {
+    const s = this.pedido()?.status;
+    return !!s && s !== 'ENTREGUE' && s !== 'CANCELADO';
+  });
   protected readonly etapas = ETAPAS;
   protected readonly nomeStatus = NOME_STATUS;
   protected readonly nomePagamento = NOME_PAGAMENTO;
@@ -133,6 +173,8 @@ export class Acompanhar {
   protected readonly titulo = computed(() => {
     const s = this.pedido()?.status;
     if (s === 'AGUARDANDO_CONFIRMACAO') return 'Confirme seu pedido';
+    if (s === 'EM_SEPARACAO') return 'Separando seu pedido';
+    if (s === 'SAIU_PARA_ENTREGA') return 'Pedido saiu para entrega';
     if (s === 'ENTREGUE') return 'Pedido entregue';
     if (s === 'CANCELADO') return 'Pedido cancelado';
     return 'Pedido recebido';
@@ -142,23 +184,50 @@ export class Acompanhar {
   protected readonly quantidade = quantidade;
   protected readonly dataCurta = dataCurta;
   protected readonly dataHora = dataHora;
+  protected readonly horaCompleta = horaCompleta;
 
   constructor() {
-    const relogio = setInterval(() => this.carregar(), 30_000);
-    inject(DestroyRef).onDestroy(() => clearInterval(relogio));
+    const documento = inject(DOCUMENT);
+    // Com a aba escondida (outro app aberto no celular) não busca; ao voltar, atualiza na hora.
+    const seVisivel = () => {
+      if (!documento.hidden) this.carregar();
+    };
+    const relogio = setInterval(seVisivel, INTERVALO_MS);
+    documento.addEventListener('visibilitychange', seVisivel);
+    documento.defaultView?.addEventListener('online', seVisivel);
+    inject(DestroyRef).onDestroy(() => {
+      clearInterval(relogio);
+      documento.removeEventListener('visibilitychange', seVisivel);
+      documento.defaultView?.removeEventListener('online', seVisivel);
+    });
     queueMicrotask(() => this.carregar());
   }
 
   carregar(): void {
-    const status = this.pedido()?.status;
-    if (status === 'ENTREGUE' || status === 'CANCELADO') return;
+    if (this.carregando() || (this.pedido() && !this.acompanhando())) return;
+    this.carregando.set(true);
+    const inicio = Date.now();
+    const terminar = () =>
+      setTimeout(() => this.carregando.set(false), Math.max(0, GIRO_MINIMO_MS - (Date.now() - inicio)));
     this.api.pedido(this.codigo()).subscribe({
       next: (p) => {
-        this.pedido.set(p);
+        this.mostrar(p);
         this.erro.set(null);
+        terminar();
       },
-      error: (e) => this.erro.set(mensagemDeErro(e)),
+      error: (e) => {
+        // Se o pedido já está na tela, uma falha passageira só aparece no aviso de atualização.
+        if (this.pedido()) this.semConexao.set(true);
+        else this.erro.set(mensagemDeErro(e));
+        terminar();
+      },
     });
+  }
+
+  private mostrar(p: Pedido): void {
+    this.pedido.set(p);
+    this.atualizadoEm.set(new Date());
+    this.semConexao.set(false);
   }
 
   confirmar(): void {
@@ -173,7 +242,7 @@ export class Acompanhar {
     this.agindo.set(true);
     chamada.subscribe({
       next: (p) => {
-        this.pedido.set(p);
+        this.mostrar(p);
         this.agindo.set(false);
       },
       error: (e) => {

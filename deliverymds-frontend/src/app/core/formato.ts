@@ -32,6 +32,11 @@ export function dataHora(iso: string): string {
   });
 }
 
+/** Hora com segundos, ex.: "21:07:15". */
+export function horaCompleta(data: Date): string {
+  return data.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+}
+
 /** Mensagem de erro da API (campo "detail") ou uma genérica. */
 export function mensagemDeErro(erro: unknown): string {
   const e = erro as { status?: number; error?: { detail?: string } };
