@@ -65,6 +65,11 @@ public class DadosExemplo implements ApplicationRunner {
                     codificador.encode("admin12345"), Papel.ADMINISTRADOR));
             log.info("Logins de exemplo: dono@exemplo.com / dono12345 e admin@exemplo.com / admin12345");
         }
+        if (!usuarios.existsByPapel(Papel.ENTREGADOR)) {
+            usuarios.save(new Usuario("Entregador (exemplo)", "entregador@exemplo.com",
+                    codificador.encode("entrega123"), Papel.ENTREGADOR));
+            log.info("Login de exemplo do entregador: entregador@exemplo.com / entrega123");
+        }
     }
 
     private void criarCatalogo() {

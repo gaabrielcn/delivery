@@ -47,7 +47,9 @@ function valida(sessao: Sessao | null): Sessao | null {
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const auth = inject(AuthService);
   const ehAdmin =
-    req.url.startsWith(`${environment.apiUrl}/api/admin`) || req.url.startsWith(`${environment.apiUrl}/api/auth/senha`);
+    req.url.startsWith(`${environment.apiUrl}/api/admin`) ||
+    req.url.startsWith(`${environment.apiUrl}/api/entregas`) ||
+    req.url.startsWith(`${environment.apiUrl}/api/auth/senha`);
   const token = ehAdmin ? auth.token() : null;
   const pedido = token ? req.clone({ setHeaders: { Authorization: `Bearer ${token}` } }) : req;
   return next(pedido).pipe(
@@ -62,3 +64,21 @@ export const somenteLogado: CanActivateFn = () => {
   const auth = inject(AuthService);
   return auth.token() ? true : inject(Router).createUrlTree(['/admin/entrar']);
 };
+
+/** Tela inicial do painel para cada cargo. */
+export function telaInicial(): string {
+  return inject(AuthService).sessao()?.usuario.papel === 'ENTREGADOR' ? 'entregas' : 'pedidos';
+}
+
+/** Pedidos, produtos, categorias e entrega: só a loja (dono e administrador). O entregador vai para as entregas. */
+export const somenteLoja: CanActivateFn = () =>
+  inject(AuthService).sessao()?.usuario.papel === 'ENTREGADOR' ? inject(Router).createUrlTree(['/admin/entregas']) : true;
+
+/** Tela de entregas: só o entregador. */
+export const somenteEntregador: CanActivateFn = () =>
+  inject(AuthService).sessao()?.usuario.papel === 'ENTREGADOR' ? true : inject(Router).createUrlTree(['/admin/pedidos']);
+
+/** Equipe: só o dono. */
+export const somenteDono: CanActivateFn = () =>
+  inject(AuthService).sessao()?.usuario.papel === 'DONO' ? true : inject(Router).createUrlTree(['/admin']);
+

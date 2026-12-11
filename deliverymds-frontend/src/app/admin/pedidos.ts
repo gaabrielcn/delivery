@@ -8,7 +8,8 @@ type Filtro = 'abertos' | 'ENTREGUE' | 'CANCELADO';
 
 const PROXIMO: Partial<Record<StatusPedido, { status: StatusPedido; acao: string }>> = {
   RECEBIDO: { status: 'EM_SEPARACAO', acao: 'Começar a separar' },
-  EM_SEPARACAO: { status: 'SAIU_PARA_ENTREGA', acao: 'Saiu para entrega' },
+  EM_SEPARACAO: { status: 'PRONTO_PARA_ENTREGA', acao: 'Pronto para entrega' },
+  PRONTO_PARA_ENTREGA: { status: 'SAIU_PARA_ENTREGA', acao: 'Saiu para entrega' },
   SAIU_PARA_ENTREGA: { status: 'ENTREGUE', acao: 'Marcar como entregue' },
 };
 
@@ -78,6 +79,13 @@ const PROXIMO: Partial<Record<StatusPedido, { status: StatusPedido; acao: string
           <br /><span class="frete">Entrega: {{ p.taxaEntrega === 0 ? 'grátis' : reais(p.taxaEntrega) }}</span>
         </p>
 
+        @if (p.status === 'PRONTO_PARA_ENTREGA') {
+          <p class="entregador">Esperando um entregador pegar.</p>
+        } @else if (p.status === 'SAIU_PARA_ENTREGA' && p.entregador) {
+          <p class="entregador">Com {{ p.entregador }}</p>
+        } @else if (p.status === 'ENTREGUE' && p.entregador) {
+          <p class="entregador">Entregue por {{ p.entregador }}</p>
+        }
         @if (p.status === 'AGUARDANDO_CONFIRMACAO') {
           <p class="aviso">Feito fora do horário. Esperando o cliente confirmar a entrega.</p>
         } @else if (p.status === 'ENTREGUE' || p.status === 'CANCELADO') {
@@ -108,7 +116,7 @@ const PROXIMO: Partial<Record<StatusPedido, { status: StatusPedido; acao: string
     .filtros button { padding: 0.45rem 1rem; border-radius: 999px; border: 1.5px solid var(--linha); background: #fff; font: 700 0.92rem var(--fonte-texto); cursor: pointer; color: var(--mata); }
     .filtros button[aria-selected='true'] { background: var(--mata); color: #fff; border-color: var(--mata); }
     .atualizado { color: var(--cinza); font-size: 0.85rem; margin-left: auto; }
-    .colunas { display: grid; grid-template-columns: repeat(4, minmax(240px, 1fr)); gap: 1rem; overflow-x: auto; align-items: start; }
+    .colunas { display: grid; grid-template-columns: repeat(5, minmax(200px, 1fr)); gap: 1rem; overflow-x: auto; align-items: start; }
     .coluna h2 { font-size: 1.05rem; display: flex; justify-content: space-between; }
     .qtd { background: var(--mata); color: #fff; border-radius: 999px; min-width: 1.6rem; text-align: center; font-size: 0.85rem; padding: 0.1rem 0.5rem; }
     .lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1rem; }
@@ -116,6 +124,7 @@ const PROXIMO: Partial<Record<StatusPedido, { status: StatusPedido; acao: string
     .pedido.esperando { border-top-color: var(--laranja); }
     .pedido header { display: flex; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.5rem; }
     .hora { color: var(--cinza); font-size: 0.85rem; }
+    .entregador { font-weight: 600; color: var(--mata); }
     .pedido p { margin: 0 0 0.5rem; }
     .pedido ul { margin: 0 0 0.5rem; padding-left: 1.1rem; }
     .obs { background: var(--laranja-claro); padding: 0.4rem 0.6rem; border-radius: var(--raio-pequeno); }
@@ -137,6 +146,7 @@ export class PedidosAdmin {
   protected readonly colunas: { status: StatusPedido; titulo: string }[] = [
     { status: 'RECEBIDO', titulo: 'Novos' },
     { status: 'EM_SEPARACAO', titulo: 'Em separação' },
+    { status: 'PRONTO_PARA_ENTREGA', titulo: 'Pronto para entrega' },
     { status: 'SAIU_PARA_ENTREGA', titulo: 'Saiu para entrega' },
     { status: 'AGUARDANDO_CONFIRMACAO', titulo: 'Esperando cliente' },
   ];

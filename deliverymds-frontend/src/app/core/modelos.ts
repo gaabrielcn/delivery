@@ -4,6 +4,7 @@ export type StatusPedido =
   | 'AGUARDANDO_CONFIRMACAO'
   | 'RECEBIDO'
   | 'EM_SEPARACAO'
+  | 'PRONTO_PARA_ENTREGA'
   | 'SAIU_PARA_ENTREGA'
   | 'ENTREGUE'
   | 'CANCELADO';
@@ -103,6 +104,8 @@ export interface Pedido {
   dataEntregaPrevista: string;
   criadoEm: string;
   atualizadoEm: string;
+  /** Quem saiu com o pedido pela tela de entregas. */
+  entregador: string | null;
 }
 
 export interface Regiao {
@@ -114,11 +117,19 @@ export interface Regiao {
   bairros: string[];
 }
 
+export type Cargo = 'DONO' | 'ADMINISTRADOR' | 'ENTREGADOR';
+
+export const NOME_CARGO: Record<Cargo, string> = {
+  DONO: 'Dono',
+  ADMINISTRADOR: 'Administrador',
+  ENTREGADOR: 'Entregador',
+};
+
 export interface UsuarioLogado {
   id: number;
   nome: string;
   email: string;
-  papel: 'DONO' | 'ADMINISTRADOR';
+  papel: Cargo;
 }
 
 /** Login do painel, na tela Equipe (só o dono vê). */
@@ -126,9 +137,16 @@ export interface MembroEquipe {
   id: number;
   nome: string;
   email: string;
-  papel: 'DONO' | 'ADMINISTRADOR';
+  papel: Cargo;
   /** É o login de quem está usando o painel agora. */
   voce: boolean;
+}
+
+/** Tela do entregador. */
+export interface Entregas {
+  prontos: Pedido[];
+  comigo: Pedido[];
+  entreguesHoje: Pedido[];
 }
 
 export interface Sessao {
@@ -141,6 +159,7 @@ export const NOME_STATUS: Record<StatusPedido, string> = {
   AGUARDANDO_CONFIRMACAO: 'Aguardando sua confirmação',
   RECEBIDO: 'Recebido',
   EM_SEPARACAO: 'Em separação',
+  PRONTO_PARA_ENTREGA: 'Pronto para entrega',
   SAIU_PARA_ENTREGA: 'Saiu para entrega',
   ENTREGUE: 'Entregue',
   CANCELADO: 'Cancelado',
@@ -151,3 +170,8 @@ export const NOME_PAGAMENTO: Record<FormaPagamento, string> = {
   CARTAO: 'Cartão (maquininha)',
   PIX: 'Pix na entrega',
 };
+
+/** "Pronto para entrega" é uma etapa só da loja: para o cliente o pedido continua "Em separação". */
+export function statusParaCliente(status: StatusPedido): StatusPedido {
+  return status === 'PRONTO_PARA_ENTREGA' ? 'EM_SEPARACAO' : status;
+}

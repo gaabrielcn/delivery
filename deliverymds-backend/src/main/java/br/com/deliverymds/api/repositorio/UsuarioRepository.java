@@ -8,4 +8,6 @@ import java.util.Optional;
 public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 
     Optional<Usuario> findByEmailIgnoreCase(String email);
+
+    boolean existsByPapel(br.com.deliverymds.api.dominio.Papel papel);
 }

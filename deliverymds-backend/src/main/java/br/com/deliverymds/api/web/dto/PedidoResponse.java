@@ -35,7 +35,8 @@ public record PedidoResponse(
         boolean totalAproximado,
         LocalDate dataEntregaPrevista,
         Instant criadoEm,
-        Instant atualizadoEm) {
+        Instant atualizadoEm,
+        String entregador) {
 
     public record Item(Long produtoId, String nome, UnidadeVenda unidadeVenda, BigDecimal quantidade,
                        BigDecimal precoUnitario, BigDecimal subtotal) {
@@ -50,7 +51,8 @@ public record PedidoResponse(
                 p.getTelefone(), p.getCep(), p.getLogradouro(), p.getNumero(), p.getComplemento(), p.getBairro(),
                 p.getReferencia(), p.getRegiao(), p.getFormaPagamento(), p.getTrocoPara(), p.getObservacao(),
                 p.getItens().stream().map(Item::de).toList(), p.getSubtotal(), p.getTaxaEntrega(), p.getTotal(),
-                p.isTotalAproximado(), p.getDataEntregaPrevista(), p.getCriadoEm(), p.getAtualizadoEm());
+                p.isTotalAproximado(), p.getDataEntregaPrevista(), p.getCriadoEm(), p.getAtualizadoEm(),
+                p.getEntregadorNome());
     }
 
     private static String mensagem(Pedido p) {

@@ -27,12 +27,13 @@ As tabelas são criadas sozinhas (Flyway, arquivos em `src/main/resources/db/mig
 ### Dados de exemplo
 
 No computador (perfil `dev`, o padrão), se o banco estiver vazio, a API cria alguns produtos, duas
-regiões de exemplo e dois logins:
+regiões de exemplo e três logins, um de cada cargo:
 
-| Login | Senha |
-| --- | --- |
-| dono@exemplo.com | dono12345 |
-| admin@exemplo.com | admin12345 |
+| Cargo | Login | Senha |
+| --- | --- | --- |
+| Dono | dono@exemplo.com | dono12345 |
+| Administrador | admin@exemplo.com | admin12345 |
+| Entregador | entregador@exemplo.com | entrega123 |
 
 Isso **não** acontece em produção. Os dados reais serão cadastrados pelo painel da loja.
 
@@ -78,6 +79,17 @@ cabeçalho `Authorization: Bearer <token>`.
 | GET | `/api/admin/pedidos?status=` | Fila de pedidos (sem filtro: os em aberto, mais antigos primeiro) |
 | GET | `/api/admin/pedidos/{id}` | Detalhe do pedido |
 | PATCH | `/api/admin/pedidos/{id}/status` | Avançar status ou cancelar |
+| GET/POST | `/api/admin/usuarios` | Equipe: listar e criar logins (`cargo`: `ADMINISTRADOR` ou `ENTREGADOR`). Só o dono |
+| PUT | `/api/admin/usuarios/{id}/senha` | Definir nova senha de alguém da equipe. Só o dono |
+| DELETE | `/api/admin/usuarios/{id}` | Remover o acesso. Só o dono |
+
+### Entregador (precisa de login com o cargo Entregador)
+
+| Método | Caminho | Para quê |
+| --- | --- | --- |
+| GET | `/api/entregas` | Pedidos prontos, os que estão com ele e os que ele entregou hoje |
+| POST | `/api/entregas/{id}/sair` | Pegar um pedido pronto (só um entregador consegue) |
+| POST | `/api/entregas/{id}/entregue` | Marcar como entregue (só quem saiu com o pedido) |
 
 ## Regras implementadas
 
@@ -89,8 +101,11 @@ cabeçalho `Authorization: Bearer <token>`.
 - **Frete:** cada bairro pertence a uma região com taxa própria. Se a região tem "valor mínimo para frete
   grátis", compras a partir desse valor não pagam entrega. Regiões marcadas como não atendidas recusam o pedido.
 - **Produtos por kg:** o total do pedido vem com `totalAproximado: true`, porque depende da pesagem.
-- **Status:** Recebido → Em separação → Saiu para entrega → Entregue. A loja pode cancelar a qualquer momento
-  antes da entrega.
+- **Status:** Recebido → Em separação → Pronto para entrega → Saiu para entrega → Entregue. A loja pode
+  cancelar a qualquer momento antes da entrega. "Pronto para entrega" é só da loja: o site mostra ao cliente
+  "Em separação" até o pedido sair.
+- **Cargos:** o dono vê tudo e cuida da equipe; o administrador vê o painel menos a equipe; o entregador só
+  vê a tela de entregas. Quem tem o login removido sai do painel na hora.
 
 ## Produção
 

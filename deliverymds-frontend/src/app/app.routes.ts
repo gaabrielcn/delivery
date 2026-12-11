@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { somenteLogado } from './core/auth.service';
+import { somenteDono, somenteEntregador, somenteLoja, somenteLogado, telaInicial } from './core/auth.service';
 
 export const routes: Routes = [
   {
@@ -12,19 +12,28 @@ export const routes: Routes = [
     canActivate: [somenteLogado],
     loadComponent: () => import('./admin/painel').then((m) => m.Painel),
     children: [
-      { path: '', pathMatch: 'full', redirectTo: 'pedidos' },
+      { path: '', pathMatch: 'full', redirectTo: () => telaInicial() },
+      {
+        path: 'entregas',
+        title: 'Entregas | Painel',
+        canActivate: [somenteEntregador],
+        loadComponent: () => import('./admin/entregas').then((m) => m.EntregasEntregador),
+      },
       {
         path: 'pedidos',
+        canActivate: [somenteLoja],
         title: 'Pedidos | Painel',
         loadComponent: () => import('./admin/pedidos').then((m) => m.PedidosAdmin),
       },
       {
         path: 'produtos',
+        canActivate: [somenteLoja],
         title: 'Produtos | Painel',
         loadComponent: () => import('./admin/produtos').then((m) => m.ProdutosAdmin),
       },
       {
         path: 'categorias',
+        canActivate: [somenteLoja],
         title: 'Categorias | Painel',
         loadComponent: () => import('./admin/categorias').then((m) => m.CategoriasAdmin),
       },
@@ -35,11 +44,13 @@ export const routes: Routes = [
       },
       {
         path: 'equipe',
+        canActivate: [somenteDono],
         title: 'Equipe | Painel',
         loadComponent: () => import('./admin/equipe').then((m) => m.EquipeAdmin),
       },
       {
         path: 'entrega',
+        canActivate: [somenteLoja],
         title: 'Regiões de entrega | Painel',
         loadComponent: () => import('./admin/regioes').then((m) => m.RegioesAdmin),
       },

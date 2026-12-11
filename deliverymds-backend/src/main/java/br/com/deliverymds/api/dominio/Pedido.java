@@ -62,6 +62,10 @@ public class Pedido {
     private Instant criadoEm;
     private Instant atualizadoEm;
 
+    /** Quem saiu com o pedido pela tela de entregas (vazio se a loja marcou pelo painel). */
+    private Long entregadorId;
+    private String entregadorNome;
+
     @OneToMany(mappedBy = "pedido", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("id")
     private List<PedidoItem> itens = new ArrayList<>();
@@ -86,6 +90,8 @@ public class Pedido {
     }
 
     public Long getId() { return id; }
+    public Long getEntregadorId() { return entregadorId; }
+    public String getEntregadorNome() { return entregadorNome; }
     public String getCodigo() { return codigo; }
     public StatusPedido getStatus() { return status; }
     public void setStatus(StatusPedido status) { this.status = status; }

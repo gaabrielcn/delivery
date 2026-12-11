@@ -11,7 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.Comparator;
 import java.util.List;
 
-/** Logins do painel. Só o dono mexe aqui; ele cria e remove os administradores. */
+/** Logins do painel. Só o dono mexe aqui; ele cria e remove administradores e entregadores. */
 @Service
 public class EquipeService {
 
@@ -34,16 +34,19 @@ public class EquipeService {
     }
 
     @Transactional
-    public Usuario criarAdministrador(String nome, String email, String senha) {
+    public Usuario criar(String nome, String email, String senha, Papel cargo) {
+        if (cargo == null || cargo == Papel.DONO) {
+            throw new RegraNegocioException("Escolha o cargo: administrador ou entregador.");
+        }
         if (usuarios.findByEmailIgnoreCase(email.trim()).isPresent()) {
             throw new RegraNegocioException("Já existe um login com o e-mail " + email.trim().toLowerCase() + ".");
         }
-        return usuarios.save(new Usuario(nome.trim(), email, codificador.encode(senha), Papel.ADMINISTRADOR));
+        return usuarios.save(new Usuario(nome.trim(), email, codificador.encode(senha), cargo));
     }
 
     @Transactional
     public void definirSenha(Long id, String senha) {
-        Usuario usuario = administrador(id, "Para trocar a sua senha, use Minha conta.");
+        Usuario usuario = daEquipe(id, "Para trocar a sua senha, use Minha conta.");
         usuario.setSenhaHash(codificador.encode(senha));
         // Se ele tinha errado a senha várias vezes, já pode entrar com a nova.
         tentativas.deuCerto(usuario.getEmail());
@@ -51,12 +54,13 @@ public class EquipeService {
 
     @Transactional
     public void remover(Long id) {
-        usuarios.delete(administrador(id, "O login do dono não pode ser removido."));
+        usuarios.delete(daEquipe(id, "O login do dono não pode ser removido."));
     }
 
-    private Usuario administrador(Long id, String mensagemSeForDono) {
+    /** Administrador ou entregador: o login do dono não é mexido por aqui. */
+    private Usuario daEquipe(Long id, String mensagemSeForDono) {
         Usuario usuario = usuarios.findById(id).orElseThrow(() -> new NaoEncontradoException("Login não encontrado."));
-        if (usuario.getPapel() != Papel.ADMINISTRADOR) {
+        if (usuario.getPapel() == Papel.DONO) {
             throw new RegraNegocioException(mensagemSeForDono);
         }
         return usuario;
