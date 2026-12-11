@@ -42,6 +42,9 @@ public class SegurancaConfig {
                                 "/api/pedidos/*/cancelar").permitAll()
                         .requestMatchers("/error").permitAll()
                         .requestMatchers("/api/admin/**", "/api/auth/**").authenticated()
+                        .requestMatchers("/api/**").denyAll()
+                        // O site (páginas, scripts, imagens) é público. Quem protege o painel é a API.
+                        .requestMatchers(HttpMethod.GET, "/**").permitAll()
                         .anyRequest().denyAll())
                 .oauth2ResourceServer(o -> o.jwt(Customizer.withDefaults()));
         return http.build();

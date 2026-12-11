@@ -17,11 +17,18 @@ spring:
           time_zone: UTC
   flyway:
     enabled: true
+  web:
+    resources:
+      # O site é entregue pela SiteConfig (com as telas do Angular e o cache certo).
+      add-mappings: false
 
 server:
   port: ${PORT:8080}
   error:
     include-message: always
+  compression:
+    # Páginas, scripts e respostas da API vão compactados: carrega mais rápido no 4G.
+    enabled: true
 
 app:
   fuso-horario: America/Sao_Paulo

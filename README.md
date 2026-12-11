@@ -23,7 +23,7 @@ O **Delivery** foi desenvolvido para permitir que os clientes de um hortifruti p
 - **Back-end (API)**: Desenvolvido com **Spring Boot** e **Maven** para gerenciar as dependências do projeto. Ele fornece os endpoints REST para gerenciar as operações de produtos, clientes e pedidos.
 - **Front-end**: Desenvolvido com **Angular**, proporcionando uma interface moderna e responsiva para os usuários finais.
 
-Até o momento, a base de dados contém informações sobre **produtos**. A parte de **clientes** e **pedidos** está em desenvolvimento.
+Já funcionam a vitrine, o carrinho, o pedido com acompanhamento e o painel da loja (pedidos, produtos com foto, categorias, regiões de entrega e senha).
 
 ## Tecnologias Utilizadas
 
@@ -59,3 +59,17 @@ Resumo: crie o banco `delivery_db` e rode `mvnw.cmd spring-boot:run` (Windows) d
 
 Dentro de `deliverymds-frontend`, rode `npm install` e depois `npm start`. O site abre em `http://localhost:4200`
 e o painel da loja em `http://localhost:4200/admin`. Detalhes em [`deliverymds-frontend/README.md`](deliverymds-frontend/README.md).
+
+### Publicar (site e API juntos)
+
+O `Dockerfile` na raiz monta o site e a API numa imagem só: o site é servido pelo mesmo endereço da API,
+então não é preciso configurar CORS nem dois servidores. A imagem já roda com o perfil `prod` e cabe num
+servidor de 512 MB de memória. As variáveis de ambiente estão em
+[`deliverymds-backend/README.md`](deliverymds-backend/README.md#produção).
+
+```
+docker build -t delivery .
+docker run -p 8080:8080 -e DB_URL=... -e DB_USER=... -e DB_PASSWORD=... -e JWT_SEGREDO=... \
+  -e DONO_EMAIL=... -e DONO_SENHA=... delivery
+```
+
