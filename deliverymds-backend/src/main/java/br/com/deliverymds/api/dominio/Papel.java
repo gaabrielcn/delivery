@@ -2,5 +2,7 @@ package br.com.deliverymds.api.dominio;
 
 public enum Papel {
     DONO,
-    ADMINISTRADOR
+    ADMINISTRADOR,
+    /** Só vê a tela de entregas. */
+    ENTREGADOR
 }

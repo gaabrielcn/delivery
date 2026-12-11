@@ -6,6 +6,7 @@ import br.com.deliverymds.api.servico.EquipeService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -45,7 +46,8 @@ public class AdminUsuarioController {
             @NotBlank(message = "Informe o e-mail.") @Email(message = "E-mail inválido.")
             @Size(max = 160, message = "E-mail muito longo.") String email,
             @NotBlank(message = "Informe a senha.")
-            @Size(min = 8, max = 100, message = "A senha precisa ter pelo menos 8 caracteres.") String senha) {
+            @Size(min = 8, max = 100, message = "A senha precisa ter pelo menos 8 caracteres.") String senha,
+            @NotNull(message = "Escolha o cargo: administrador ou entregador.") Papel cargo) {
     }
 
     public record NovaSenhaRequest(
@@ -61,7 +63,7 @@ public class AdminUsuarioController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public UsuarioResponse criar(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody NovoUsuarioRequest req) {
-        return UsuarioResponse.de(equipe.criarAdministrador(req.nome(), req.email(), req.senha()), jwt);
+        return UsuarioResponse.de(equipe.criar(req.nome(), req.email(), req.senha(), req.cargo()), jwt);
     }
 
     @PutMapping("/{id}/senha")

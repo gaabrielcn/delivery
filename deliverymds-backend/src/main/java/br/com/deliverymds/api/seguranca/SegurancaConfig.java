@@ -42,7 +42,9 @@ public class SegurancaConfig {
                                 "/api/pedidos/*/cancelar").permitAll()
                         .requestMatchers("/error").permitAll()
                         .requestMatchers("/api/admin/usuarios/**").hasRole("DONO")
-                        .requestMatchers("/api/admin/**", "/api/auth/**").authenticated()
+                        .requestMatchers("/api/admin/**").hasAnyRole("DONO", "ADMINISTRADOR")
+                        .requestMatchers("/api/entregas/**").hasRole("ENTREGADOR")
+                        .requestMatchers("/api/auth/**").authenticated()
                         .requestMatchers("/api/**").denyAll()
                         // O site (páginas, scripts, imagens) é público. Quem protege o painel é a API.
                         .requestMatchers(HttpMethod.GET, "/**").permitAll()

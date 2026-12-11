@@ -8,6 +8,8 @@ public enum StatusPedido {
     AGUARDANDO_CONFIRMACAO,
     RECEBIDO,
     EM_SEPARACAO,
+    /** Separado e embalado: aparece para os entregadores. O cliente continua vendo "Em separação". */
+    PRONTO_PARA_ENTREGA,
     SAIU_PARA_ENTREGA,
     ENTREGUE,
     CANCELADO;
@@ -28,7 +30,8 @@ public enum StatusPedido {
         }
         return switch (this) {
             case RECEBIDO -> novo == EM_SEPARACAO;
-            case EM_SEPARACAO -> novo == SAIU_PARA_ENTREGA;
+            case EM_SEPARACAO -> novo == PRONTO_PARA_ENTREGA;
+            case PRONTO_PARA_ENTREGA -> novo == SAIU_PARA_ENTREGA;
             case SAIU_PARA_ENTREGA -> novo == ENTREGUE;
             default -> false;
         };

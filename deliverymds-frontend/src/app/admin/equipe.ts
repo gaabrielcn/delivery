@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
 import { ApiService } from '../core/api.service';
 import { mensagemDeErro } from '../core/formato';
-import { MembroEquipe } from '../core/modelos';
+import { MembroEquipe, NOME_CARGO } from '../core/modelos';
 
 /** Logins do painel. Só o dono vê esta tela: cria o administrador, troca a senha dele e remove o acesso. */
 @Component({
@@ -26,7 +26,7 @@ import { MembroEquipe } from '../core/modelos';
         <li class="membro">
           <div class="quem">
             <strong>{{ m.nome }}</strong>
-            <span class="etiqueta" [class.dono]="m.papel === 'DONO'">{{ m.papel === 'DONO' ? 'Dono' : 'Administrador' }}</span>
+            <span class="etiqueta" [class.dono]="m.papel === 'DONO'" [class.entregador]="m.papel === 'ENTREGADOR'">{{ nomeCargo[m.papel] }}</span>
             @if (m.voce) { <span class="voce">você</span> }
             <span class="email">{{ m.email }}</span>
           </div>
@@ -60,7 +60,18 @@ import { MembroEquipe } from '../core/modelos';
     </ul>
 
     <form class="cartao" (ngSubmit)="criar()">
-      <h2>Novo administrador</h2>
+      <h2>Novo login</h2>
+      <fieldset class="campo cargos">
+        <legend>Cargo</legend>
+        <label class="opcao" [class.marcada]="cargo === 'ADMINISTRADOR'">
+          <input type="radio" name="cargo" value="ADMINISTRADOR" [(ngModel)]="cargo" />
+          <span><strong>Administrador</strong><br /><small>Pedidos, produtos, categorias e entrega</small></span>
+        </label>
+        <label class="opcao" [class.marcada]="cargo === 'ENTREGADOR'">
+          <input type="radio" name="cargo" value="ENTREGADOR" [(ngModel)]="cargo" />
+          <span><strong>Entregador</strong><br /><small>Só a tela de entregas, no celular</small></span>
+        </label>
+      </fieldset>
       <div class="campo">
         <label for="n-nome">Nome</label>
         <input id="n-nome" name="nome" maxlength="120" [(ngModel)]="nome" />
@@ -85,6 +96,13 @@ import { MembroEquipe } from '../core/modelos';
     .email { flex-basis: 100%; color: var(--cinza); font-size: 0.92rem; }
     .etiqueta { font-size: 0.78rem; font-weight: 600; padding: 0.15rem 0.6rem; border-radius: 999px; background: var(--fundo-2); color: var(--mata); }
     .etiqueta.dono { background: var(--laranja-claro); }
+    .etiqueta.entregador { background: var(--mata); color: #fff; }
+    .cargos { border: 0; padding: 0; margin: 0 0 1rem; display: grid; gap: 0.5rem; }
+    .cargos legend { font-weight: 600; margin-bottom: 0.4rem; padding: 0; }
+    .opcao { display: flex; gap: 0.6rem; align-items: flex-start; border: 1.5px solid var(--linha); border-radius: var(--raio-pequeno); padding: 0.6rem 0.8rem; cursor: pointer; }
+    .opcao.marcada { border-color: var(--mata); background: var(--fundo-2); }
+    .opcao input { margin-top: 0.3rem; }
+    .opcao small { color: var(--cinza); font-weight: 400; font-size: 0.85rem; }
     .voce { font-size: 0.85rem; color: var(--cinza); }
     .linha { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; }
     .linha input { flex: 1 1 220px; }
@@ -105,6 +123,8 @@ export class EquipeAdmin {
   protected nome = '';
   protected email = '';
   protected senha = '';
+  protected cargo: 'ADMINISTRADOR' | 'ENTREGADOR' = 'ADMINISTRADOR';
+  protected readonly nomeCargo = NOME_CARGO;
   protected novaSenha = '';
 
   constructor() {
@@ -119,10 +139,10 @@ export class EquipeAdmin {
   }
 
   criar(): void {
-    const dados = { nome: this.nome.trim(), email: this.email.trim(), senha: this.senha };
+    const dados = { nome: this.nome.trim(), email: this.email.trim(), senha: this.senha, cargo: this.cargo };
     if (!dados.nome || !dados.email) return this.falhar('Preencha nome e e-mail.');
     if (dados.senha.length < 8) return this.falhar('A senha precisa ter pelo menos 8 caracteres.');
-    this.executar(this.api.adminCriarLogin(dados), `Login criado. ${dados.nome} já pode entrar com ${dados.email.toLowerCase()}.`, () => {
+    this.executar(this.api.adminCriarLogin(dados), `Login de ${NOME_CARGO[dados.cargo].toLowerCase()} criado. ${dados.nome} já pode entrar com ${dados.email.toLowerCase()}.`, () => {
       this.nome = this.email = this.senha = '';
     });
   }

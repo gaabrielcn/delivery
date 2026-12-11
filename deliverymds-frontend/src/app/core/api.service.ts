@@ -5,6 +5,7 @@ import {
   BairroAtendido,
   Categoria,
   Frete,
+  Entregas,
   Horario,
   MembroEquipe,
   NovoPedido,
@@ -87,7 +88,7 @@ export class ApiService {
   adminEquipe() {
     return this.http.get<MembroEquipe[]>(`${this.base}/admin/usuarios`);
   }
-  adminCriarLogin(dados: { nome: string; email: string; senha: string }) {
+  adminCriarLogin(dados: { nome: string; email: string; senha: string; cargo: 'ADMINISTRADOR' | 'ENTREGADOR' }) {
     return this.http.post<MembroEquipe>(`${this.base}/admin/usuarios`, dados);
   }
   adminDefinirSenha(id: number, senha: string) {
@@ -95,6 +96,15 @@ export class ApiService {
   }
   adminRemoverLogin(id: number) {
     return this.http.delete<void>(`${this.base}/admin/usuarios/${id}`);
+  }
+  entregas() {
+    return this.http.get<Entregas>(`${this.base}/entregas`);
+  }
+  sairParaEntrega(id: number) {
+    return this.http.post<Pedido>(`${this.base}/entregas/${id}/sair`, null);
+  }
+  marcarEntregue(id: number) {
+    return this.http.post<Pedido>(`${this.base}/entregas/${id}/entregue`, null);
   }
   adminCategorias() {
     return this.http.get<Categoria[]>(`${this.base}/admin/categorias`);

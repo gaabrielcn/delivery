@@ -241,7 +241,10 @@ class ApiIntegracaoTest {
                 .andExpect(jsonPath("$.length()").value(1));
         mudarStatus(token, id, "ENTREGUE").andExpect(status().isUnprocessableContent());
         mudarStatus(token, id, "EM_SEPARACAO").andExpect(jsonPath("$.status").value("EM_SEPARACAO"));
-        mudarStatus(token, id, "SAIU_PARA_ENTREGA").andExpect(status().isOk());
+        mudarStatus(token, id, "SAIU_PARA_ENTREGA").andExpect(status().isUnprocessableContent());
+        mudarStatus(token, id, "PRONTO_PARA_ENTREGA").andExpect(status().isOk());
+        // A loja também pode marcar a saída pelo painel (sem entregador ligado ao pedido).
+        mudarStatus(token, id, "SAIU_PARA_ENTREGA").andExpect(jsonPath("$.entregador").doesNotExist());
         mudarStatus(token, id, "ENTREGUE").andExpect(status().isOk());
 
         // Entregue sai da fila padrão.
@@ -359,7 +362,7 @@ class ApiIntegracaoTest {
     void donoCriaAdministradorQueEntraNoPainel() throws Exception {
         String dono = entrarComoDono();
         mvc.perform(post("/api/admin/usuarios").header("Authorization", dono).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"nome\":\"João\",\"email\":\"Joao@Loja.com\",\"senha\":\"joao12345\"}"))
+                        .content("{\"nome\":\"João\",\"email\":\"Joao@Loja.com\",\"senha\":\"joao12345\",\"cargo\":\"ADMINISTRADOR\"}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.email").value("joao@loja.com"))
                 .andExpect(jsonPath("$.papel").value("ADMINISTRADOR"));
@@ -371,11 +374,18 @@ class ApiIntegracaoTest {
         mvc.perform(get("/api/admin/pedidos").header("Authorization", joao)).andExpect(status().isOk());
         // E-mail repetido e senha curta são recusados.
         mvc.perform(post("/api/admin/usuarios").header("Authorization", dono).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"nome\":\"Outro\",\"email\":\"JOAO@loja.com\",\"senha\":\"outra12345\"}"))
+                        .content("{\"nome\":\"Outro\",\"email\":\"JOAO@loja.com\",\"senha\":\"outra12345\",\"cargo\":\"ENTREGADOR\"}"))
                 .andExpect(status().isUnprocessableContent());
         mvc.perform(post("/api/admin/usuarios").header("Authorization", dono).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"nome\":\"Outro\",\"email\":\"outro@loja.com\",\"senha\":\"curta\"}"))
+                        .content("{\"nome\":\"Outro\",\"email\":\"outro@loja.com\",\"senha\":\"curta\",\"cargo\":\"ENTREGADOR\"}"))
                 .andExpect(status().isBadRequest());
+        // Sem cargo, ou tentando criar outro dono, é recusado.
+        mvc.perform(post("/api/admin/usuarios").header("Authorization", dono).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nome\":\"Outro\",\"email\":\"outro@loja.com\",\"senha\":\"outra12345\"}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(post("/api/admin/usuarios").header("Authorization", dono).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nome\":\"Outro\",\"email\":\"outro@loja.com\",\"senha\":\"outra12345\",\"cargo\":\"DONO\"}"))
+                .andExpect(status().isUnprocessableContent());
     }
 
     @Test
@@ -383,7 +393,7 @@ class ApiIntegracaoTest {
         String admin = entrar();
         mvc.perform(get("/api/admin/usuarios").header("Authorization", admin)).andExpect(status().isForbidden());
         mvc.perform(post("/api/admin/usuarios").header("Authorization", admin).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"nome\":\"X\",\"email\":\"x@loja.com\",\"senha\":\"senha12345\"}"))
+                        .content("{\"nome\":\"X\",\"email\":\"x@loja.com\",\"senha\":\"senha12345\",\"cargo\":\"ENTREGADOR\"}"))
                 .andExpect(status().isForbidden());
     }
 
@@ -427,7 +437,80 @@ class ApiIntegracaoTest {
                 .andExpect(status().isNotFound());
     }
 
+    // ---------- Entregador ----------
+
+    @Test
+    void entregadorSoVeAsEntregasEALojaNaoVeATelaDele() throws Exception {
+        String entregador = criarEntregador("Zé", "ze@loja.com");
+        mvc.perform(get("/api/admin/pedidos").header("Authorization", entregador)).andExpect(status().isForbidden());
+        mvc.perform(get("/api/admin/produtos").header("Authorization", entregador)).andExpect(status().isForbidden());
+        mvc.perform(get("/api/auth/eu").header("Authorization", entregador))
+                .andExpect(jsonPath("$.papel").value("ENTREGADOR"));
+        mvc.perform(get("/api/entregas").header("Authorization", entrar())).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void entregadorPegaPedidoProntoSaiEEntrega() throws Exception {
+        String loja = entrar();
+        String ze = criarEntregador("Zé", "ze@loja.com");
+        String bia = criarEntregador("Bia", "bia@loja.com");
+        String codigo = codigo(criarPedido("Savassi", item(abacaxi, "1"), "DINHEIRO", "50"));
+        Long id = pedidos.findByCodigo(codigo).orElseThrow().getId();
+
+        // Em separação ainda não aparece para o entregador.
+        mudarStatus(loja, id, "EM_SEPARACAO");
+        mvc.perform(get("/api/entregas").header("Authorization", ze)).andExpect(jsonPath("$.prontos.length()").value(0));
+        mvc.perform(post("/api/entregas/{id}/sair", id).header("Authorization", ze))
+                .andExpect(status().isUnprocessableContent());
+
+        // Pronto para entrega: aparece para todos os entregadores.
+        mudarStatus(loja, id, "PRONTO_PARA_ENTREGA");
+        mvc.perform(get("/api/entregas").header("Authorization", bia))
+                .andExpect(jsonPath("$.prontos.length()").value(1))
+                .andExpect(jsonPath("$.prontos[0].trocoPara").value(50));
+        // Para o cliente o pedido continua aparecendo (o site mostra como "em separação").
+        mvc.perform(get("/api/pedidos/{codigo}", codigo)).andExpect(jsonPath("$.status").value("PRONTO_PARA_ENTREGA"));
+
+        // O Zé sai com ele; a Bia chega tarde.
+        mvc.perform(post("/api/entregas/{id}/sair", id).header("Authorization", ze))
+                .andExpect(jsonPath("$.status").value("SAIU_PARA_ENTREGA"))
+                .andExpect(jsonPath("$.entregador").value("Zé"));
+        mvc.perform(post("/api/entregas/{id}/sair", id).header("Authorization", bia))
+                .andExpect(status().isUnprocessableContent());
+        mvc.perform(get("/api/entregas").header("Authorization", bia))
+                .andExpect(jsonPath("$.prontos.length()").value(0))
+                .andExpect(jsonPath("$.comigo.length()").value(0));
+        mvc.perform(get("/api/entregas").header("Authorization", ze))
+                .andExpect(jsonPath("$.comigo.length()").value(1));
+        mvc.perform(get("/api/admin/pedidos/{id}", id).header("Authorization", loja))
+                .andExpect(jsonPath("$.entregador").value("Zé"));
+
+        // Só quem saiu com o pedido marca como entregue.
+        mvc.perform(post("/api/entregas/{id}/entregue", id).header("Authorization", bia))
+                .andExpect(status().isUnprocessableContent());
+        mvc.perform(post("/api/entregas/{id}/entregue", id).header("Authorization", ze))
+                .andExpect(jsonPath("$.status").value("ENTREGUE"));
+        mvc.perform(get("/api/entregas").header("Authorization", ze))
+                .andExpect(jsonPath("$.comigo.length()").value(0))
+                .andExpect(jsonPath("$.entreguesHoje.length()").value(1));
+        mvc.perform(get("/api/pedidos/{codigo}", codigo)).andExpect(jsonPath("$.status").value("ENTREGUE"));
+
+        // Se o login do Zé for removido, o pedido continua dizendo quem entregou.
+        Long zeId = usuarios.findByEmailIgnoreCase("ze@loja.com").orElseThrow().getId();
+        mvc.perform(delete("/api/admin/usuarios/{id}", zeId).header("Authorization", entrarComoDono()))
+                .andExpect(status().isNoContent());
+        mvc.perform(get("/api/admin/pedidos/{id}", id).header("Authorization", loja))
+                .andExpect(jsonPath("$.entregador").value("Zé"));
+        mvc.perform(post("/api/entregas/{id}/sair", 999999).header("Authorization", bia))
+                .andExpect(status().isNotFound());
+    }
+
     // ---------- Auxiliares ----------
+
+    private String criarEntregador(String nome, String email) throws Exception {
+        usuarios.save(new Usuario(nome, email, codificador.encode("entrega123"), Papel.ENTREGADOR));
+        return entrarComo(email, "entrega123");
+    }
 
     private String entrarComoDono() throws Exception {
         usuarios.save(new Usuario("Dona", "dona@teste.com", codificador.encode("senha12345"), Papel.DONO));
