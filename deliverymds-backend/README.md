@@ -98,7 +98,7 @@ Rode com `SPRING_PROFILES_ACTIVE=prod` e defina:
 
 | Variável | O que é |
 | --- | --- |
-| `DB_URL` (ex.: `jdbc:postgresql://servidor:5432/banco`) ou `DB_HOST`, `DB_PORT` e `DB_NAME` | Onde está o PostgreSQL |
+| `DB_URL` (ex.: `jdbc:postgresql://servidor:5432/banco`), ou `DB_HOST`, `DB_PORT` e `DB_NAME`, ou `DATABASE_URL` (ex.: `postgresql://usuario:senha@servidor/banco`, formato do Render) | Onde está o PostgreSQL. Com `DATABASE_URL`, usuário e senha já vêm nela |
 | `DB_USER`, `DB_PASSWORD` | Usuário e senha do PostgreSQL |
 | `JWT_SEGREDO` | Texto aleatório com pelo menos 32 caracteres, usado para assinar os logins |
 | `CORS_ORIGENS` | Só se o site ficar num endereço diferente da API. Com o `Dockerfile` da raiz não é preciso |

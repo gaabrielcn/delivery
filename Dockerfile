@@ -24,8 +24,9 @@ WORKDIR /app
 RUN addgroup -S loja && adduser -S loja -G loja
 COPY --from=api /api/app.jar app.jar
 USER loja
-# Ajustado para servidores pequenos (512 MB de memória).
+# Ajustado para servidores pequenos (512 MB de memória e pouca CPU): TieredStopAtLevel=1
+# faz o programa abrir na metade do tempo, o que importa no plano grátis, que desliga quando fica parado.
 ENV SPRING_PROFILES_ACTIVE=prod \
-    JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=50 -XX:MaxMetaspaceSize=160m -XX:ReservedCodeCacheSize=48m -Xss512k -XX:+UseSerialGC -XX:+ExitOnOutOfMemoryError"
+    JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=50 -XX:MaxMetaspaceSize=160m -XX:ReservedCodeCacheSize=48m -Xss512k -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -XX:+ExitOnOutOfMemoryError"
 EXPOSE 8080
 ENTRYPOINT ["java", "-jar", "app.jar"]

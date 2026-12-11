@@ -64,7 +64,8 @@ e o painel da loja em `http://localhost:4200/admin`. Detalhes em [`deliverymds-f
 
 O `Dockerfile` na raiz monta o site e a API numa imagem só: o site é servido pelo mesmo endereço da API,
 então não é preciso configurar CORS nem dois servidores. A imagem já roda com o perfil `prod` e cabe num
-servidor de 512 MB de memória. As variáveis de ambiente estão em
+servidor de 512 MB de memória. O `render.yaml` cria o site e o banco no [Render](https://render.com) de uma vez
+(New > Blueprint). As variáveis de ambiente estão em
 [`deliverymds-backend/README.md`](deliverymds-backend/README.md#produção).
 
 ```
