@@ -6,6 +6,7 @@ import {
   Categoria,
   Frete,
   Horario,
+  MembroEquipe,
   NovoPedido,
   Pedido,
   Produto,
@@ -82,6 +83,18 @@ export class ApiService {
   }
   trocarSenha(senhaAtual: string, novaSenha: string) {
     return this.http.put<void>(`${this.base}/auth/senha`, { senhaAtual, novaSenha });
+  }
+  adminEquipe() {
+    return this.http.get<MembroEquipe[]>(`${this.base}/admin/usuarios`);
+  }
+  adminCriarLogin(dados: { nome: string; email: string; senha: string }) {
+    return this.http.post<MembroEquipe>(`${this.base}/admin/usuarios`, dados);
+  }
+  adminDefinirSenha(id: number, senha: string) {
+    return this.http.put<void>(`${this.base}/admin/usuarios/${id}/senha`, { senha });
+  }
+  adminRemoverLogin(id: number) {
+    return this.http.delete<void>(`${this.base}/admin/usuarios/${id}`);
   }
   adminCategorias() {
     return this.http.get<Categoria[]>(`${this.base}/admin/categorias`);

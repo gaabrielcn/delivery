@@ -121,6 +121,16 @@ export interface UsuarioLogado {
   papel: 'DONO' | 'ADMINISTRADOR';
 }
 
+/** Login do painel, na tela Equipe (só o dono vê). */
+export interface MembroEquipe {
+  id: number;
+  nome: string;
+  email: string;
+  papel: 'DONO' | 'ADMINISTRADOR';
+  /** É o login de quem está usando o painel agora. */
+  voce: boolean;
+}
+
 export interface Sessao {
   token: string;
   expiraEm: string;

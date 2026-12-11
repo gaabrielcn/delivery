@@ -29,7 +29,7 @@ import java.util.List;
 public class SegurancaConfig {
 
     @Bean
-    SecurityFilterChain filtros(HttpSecurity http) throws Exception {
+    SecurityFilterChain filtros(HttpSecurity http, LoginAtivo loginAtivo) throws Exception {
         http
                 .csrf(csrf -> csrf.disable()) // API sem cookies: o login vai no cabeçalho Authorization
                 .cors(Customizer.withDefaults())
@@ -41,12 +41,13 @@ public class SegurancaConfig {
                         .requestMatchers(HttpMethod.POST, "/api/pedidos", "/api/pedidos/*/confirmar",
                                 "/api/pedidos/*/cancelar").permitAll()
                         .requestMatchers("/error").permitAll()
+                        .requestMatchers("/api/admin/usuarios/**").hasRole("DONO")
                         .requestMatchers("/api/admin/**", "/api/auth/**").authenticated()
                         .requestMatchers("/api/**").denyAll()
                         // O site (páginas, scripts, imagens) é público. Quem protege o painel é a API.
                         .requestMatchers(HttpMethod.GET, "/**").permitAll()
                         .anyRequest().denyAll())
-                .oauth2ResourceServer(o -> o.jwt(Customizer.withDefaults()));
+                .oauth2ResourceServer(o -> o.jwt(j -> j.jwtAuthenticationConverter(loginAtivo)));
         return http.build();
     }
 

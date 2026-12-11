@@ -353,7 +353,94 @@ class ApiIntegracaoTest {
                 .andExpect(status().isOk());
     }
 
+    // ---------- Equipe (logins do painel) ----------
+
+    @Test
+    void donoCriaAdministradorQueEntraNoPainel() throws Exception {
+        String dono = entrarComoDono();
+        mvc.perform(post("/api/admin/usuarios").header("Authorization", dono).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nome\":\"João\",\"email\":\"Joao@Loja.com\",\"senha\":\"joao12345\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.email").value("joao@loja.com"))
+                .andExpect(jsonPath("$.papel").value("ADMINISTRADOR"));
+        mvc.perform(get("/api/admin/usuarios").header("Authorization", dono))
+                .andExpect(jsonPath("$.length()").value(3))
+                .andExpect(jsonPath("$[0].papel").value("DONO"))
+                .andExpect(jsonPath("$[0].voce").value(true));
+        String joao = entrarComo("joao@loja.com", "joao12345");
+        mvc.perform(get("/api/admin/pedidos").header("Authorization", joao)).andExpect(status().isOk());
+        // E-mail repetido e senha curta são recusados.
+        mvc.perform(post("/api/admin/usuarios").header("Authorization", dono).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nome\":\"Outro\",\"email\":\"JOAO@loja.com\",\"senha\":\"outra12345\"}"))
+                .andExpect(status().isUnprocessableContent());
+        mvc.perform(post("/api/admin/usuarios").header("Authorization", dono).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nome\":\"Outro\",\"email\":\"outro@loja.com\",\"senha\":\"curta\"}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void administradorNaoMexeNaEquipe() throws Exception {
+        String admin = entrar();
+        mvc.perform(get("/api/admin/usuarios").header("Authorization", admin)).andExpect(status().isForbidden());
+        mvc.perform(post("/api/admin/usuarios").header("Authorization", admin).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nome\":\"X\",\"email\":\"x@loja.com\",\"senha\":\"senha12345\"}"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void donoDefineNovaSenhaDoAdministradorMesmoBloqueado() throws Exception {
+        String dono = entrarComoDono();
+        Long adminId = usuarios.findByEmailIgnoreCase("admin@teste.com").orElseThrow().getId();
+        for (int i = 0; i < 5; i++) {
+            mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"email\":\"admin@teste.com\",\"senha\":\"esqueci\"}"));
+        }
+        mvc.perform(put("/api/admin/usuarios/{id}/senha", adminId).header("Authorization", dono)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"senha\":\"recomeco123\"}"))
+                .andExpect(status().isNoContent());
+        entrarComo("admin@teste.com", "recomeco123");
+    }
+
+    @Test
+    void removerAdministradorCortaOAcessoNaHora() throws Exception {
+        String dono = entrarComoDono();
+        String admin = entrar();
+        Long adminId = usuarios.findByEmailIgnoreCase("admin@teste.com").orElseThrow().getId();
+        mvc.perform(delete("/api/admin/usuarios/{id}", adminId).header("Authorization", dono))
+                .andExpect(status().isNoContent());
+        mvc.perform(get("/api/admin/pedidos").header("Authorization", admin)).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"admin@teste.com\",\"senha\":\"senha12345\"}"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void loginDoDonoNaoPodeSerRemovidoNemTerSenhaTrocadaPelaEquipe() throws Exception {
+        String dono = entrarComoDono();
+        Long donoId = usuarios.findByEmailIgnoreCase("dona@teste.com").orElseThrow().getId();
+        mvc.perform(delete("/api/admin/usuarios/{id}", donoId).header("Authorization", dono))
+                .andExpect(status().isUnprocessableContent());
+        mvc.perform(put("/api/admin/usuarios/{id}/senha", donoId).header("Authorization", dono)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"senha\":\"outra12345\"}"))
+                .andExpect(status().isUnprocessableContent());
+        mvc.perform(delete("/api/admin/usuarios/{id}", 999999).header("Authorization", dono))
+                .andExpect(status().isNotFound());
+    }
+
     // ---------- Auxiliares ----------
+
+    private String entrarComoDono() throws Exception {
+        usuarios.save(new Usuario("Dona", "dona@teste.com", codificador.encode("senha12345"), Papel.DONO));
+        return entrarComo("dona@teste.com", "senha12345");
+    }
+
+    private String entrarComo(String email, String senha) throws Exception {
+        String resposta = mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"%s\",\"senha\":\"%s\"}".formatted(email, senha)))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        return "Bearer " + JsonPath.read(resposta, "$.token");
+    }
 
     private ResultActions criarPedido(String bairro, String itens, String pagamento, String troco) throws Exception {
         String json = """

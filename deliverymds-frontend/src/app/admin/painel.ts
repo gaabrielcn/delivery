@@ -14,6 +14,9 @@ import { AuthService } from '../core/auth.service';
           <a routerLink="produtos" routerLinkActive="ativo">Produtos</a>
           <a routerLink="categorias" routerLinkActive="ativo">Categorias</a>
           <a routerLink="entrega" routerLinkActive="ativo">Entrega</a>
+          @if (auth.sessao()?.usuario?.papel === 'DONO') {
+            <a routerLink="equipe" routerLinkActive="ativo">Equipe</a>
+          }
         </nav>
         <div class="usuario">
           <a routerLink="conta">{{ auth.sessao()?.usuario?.nome }}</a>
