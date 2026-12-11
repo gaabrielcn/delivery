@@ -95,7 +95,9 @@ interface Formulario {
           <label><input type="checkbox" name="ativo" [(ngModel)]="f.ativo" /> Aparece no site</label>
         </div>
         <div class="acoes">
-          <button type="submit" class="botao" [disabled]="salvando()">{{ salvando() ? 'Salvando…' : 'Salvar produto' }}</button>
+          <button type="submit" class="botao" [disabled]="salvando() || preparandoFoto()">
+            {{ salvando() ? 'Salvando…' : preparandoFoto() ? 'Preparando foto…' : 'Salvar produto' }}
+          </button>
           <button type="button" class="botao contorno" (click)="form.set(null)">Cancelar</button>
         </div>
       </form>
@@ -162,6 +164,7 @@ export class ProdutosAdmin {
   protected readonly erro = signal<string | null>(null);
   protected readonly mensagem = signal<string | null>(null);
   protected readonly salvando = signal(false);
+  protected readonly preparandoFoto = signal(false);
   protected readonly previa = signal<string | null>(null);
   protected readonly removerFoto = signal(false);
   private novaFoto: Blob | null = null;
@@ -205,6 +208,8 @@ export class ProdutosAdmin {
   }
 
   salvar(): void {
+    // A foto ainda está sendo reduzida: salvar agora deixaria o produto sem ela.
+    if (this.preparandoFoto()) return;
     const f = this.form()!;
     if (!f.nome.trim() || !f.categoriaId || !f.preco || f.preco <= 0) {
       this.erro.set('Preencha nome, categoria e preço.');
@@ -266,6 +271,7 @@ export class ProdutosAdmin {
     const arquivo = input.files?.[0];
     input.value = '';
     if (!arquivo) return;
+    this.preparandoFoto.set(true);
     try {
       const imagem = await compactarImagem(arquivo);
       this.limparFoto();
@@ -274,6 +280,8 @@ export class ProdutosAdmin {
       this.erro.set(null);
     } catch (e) {
       this.erro.set(e instanceof Error ? e.message : 'Não foi possível ler a imagem.');
+    } finally {
+      this.preparandoFoto.set(false);
     }
   }
 
