@@ -1,0 +1,40 @@
+# Configuração do Render: https://render.com/docs/blueprint-spec
+#
+# Fase de teste: site e banco no plano grátis. O site desliga depois de 15 minutos parado e
+# leva cerca de 1 minuto e meio para voltar. O banco grátis é apagado 30 dias depois de criado.
+# Para abrir aos clientes, troque "plan: free" por "plan: 0.5c-512mb" no site e
+# por "plan: 0.1c-256mb" no banco (os dados continuam).
+services:
+  - type: web
+    name: hortifruti-mem-de-sa
+    runtime: docker
+    plan: free
+    region: virginia
+    branch: main
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/entrega/horario
+    autoDeployTrigger: commit
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: delivery-banco
+          property: connectionString
+      - key: JWT_SEGREDO
+        generateValue: true
+      # Pedidos na criação: o login do dono, criado só na primeira vez.
+      - key: DONO_NOME
+        sync: false
+      - key: DONO_EMAIL
+        sync: false
+      - key: DONO_SENHA
+        sync: false
+
+databases:
+  - name: delivery-banco
+    plan: free
+    region: virginia
+    databaseName: delivery
+    user: delivery
+    postgresMajorVersion: "17"
+    # Só o site, dentro do Render, acessa o banco.
+    ipAllowList: []

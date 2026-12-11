@@ -1,0 +1,20 @@
+# Perfil de produção: tudo vem de variáveis de ambiente, sem valores padrão inseguros.
+spring:
+  datasource:
+    # Use DB_URL (jdbc:postgresql://servidor:5432/banco) ou DB_HOST, DB_PORT e DB_NAME separados.
+    url: ${DB_URL:jdbc:postgresql://${DB_HOST}:${DB_PORT:5432}/${DB_NAME}}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+    hikari:
+      # Poucas conexões bastam para a loja e economizam memória no servidor pequeno.
+      maximum-pool-size: 5
+
+server:
+  tomcat:
+    threads:
+      max: 40
+  # Atrás do proxy da hospedagem: respeita o https e o IP original do cliente.
+  forward-headers-strategy: native
+
+app:
+  dados-exemplo: false

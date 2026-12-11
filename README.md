@@ -2,7 +2,7 @@
 
 O **Delivery** é uma plataforma de delivery desenvolvida para hortifrutis, permitindo que os clientes realizem pedidos online de produtos frescos. O projeto é composto por duas partes principais:
 
-- **Front-end**: Aplicação desenvolvida com **Angular** (utilizando **HTML**, **CSS**, **JavaScript** e **TypeScript**).
+- **Front-end**: Site do cliente e painel da loja em **Angular 22** (TypeScript).
 - **Back-end**: API desenvolvida com **Spring Boot** e **Maven** para gerenciar dependências e build, com a utilização de **PostgreSQL** para persistência dos dados.
 
 ## Tabela de Conteúdo
@@ -23,7 +23,7 @@ O **Delivery** foi desenvolvido para permitir que os clientes de um hortifruti p
 - **Back-end (API)**: Desenvolvido com **Spring Boot** e **Maven** para gerenciar as dependências do projeto. Ele fornece os endpoints REST para gerenciar as operações de produtos, clientes e pedidos.
 - **Front-end**: Desenvolvido com **Angular**, proporcionando uma interface moderna e responsiva para os usuários finais.
 
-Até o momento, a base de dados contém informações sobre **produtos**. A parte de **clientes** e **pedidos** está em desenvolvimento.
+Já funcionam a vitrine, o carrinho, o pedido com acompanhamento e o painel da loja (pedidos, produtos com foto, categorias, regiões de entrega e senha).
 
 ## Tecnologias Utilizadas
 
@@ -46,19 +46,31 @@ Até o momento, a base de dados contém informações sobre **produtos**. A part
 
 ### Pré-requisitos
 
-- **Java 11** ou superior
+- **Java 21** (para a API)
 - **Node.js** (para o front-end)
-- **PostgreSQL** (configurado corretamente)
+- **PostgreSQL**
 
-### Configuração do Banco de Dados
+### Back-end (API)
 
-Para rodar o back-end, você precisará configurar o banco de dados **PostgreSQL** localmente.
+Veja o passo a passo em [`deliverymds-backend/README.md`](deliverymds-backend/README.md).
+Resumo: crie o banco `delivery_db` e rode `mvnw.cmd spring-boot:run` (Windows) dentro de `deliverymds-backend`.
 
-1. Crie um banco de dados no PostgreSQL chamado `delivery_db`.
-2. Se você não alterou a configuração do banco no código, ele irá conectar automaticamente ao banco `delivery_db` com as credenciais padrão:
-   - **Usuário**: `postgres`
-   - **Senha**: `123`
-   
-Caso precise modificar essas configurações, edite o arquivo `src/main/resources/application.properties` 
+### Front-end
 
+Dentro de `deliverymds-frontend`, rode `npm install` e depois `npm start`. O site abre em `http://localhost:4200`
+e o painel da loja em `http://localhost:4200/admin`. Detalhes em [`deliverymds-frontend/README.md`](deliverymds-frontend/README.md).
+
+### Publicar (site e API juntos)
+
+O `Dockerfile` na raiz monta o site e a API numa imagem só: o site é servido pelo mesmo endereço da API,
+então não é preciso configurar CORS nem dois servidores. A imagem já roda com o perfil `prod` e cabe num
+servidor de 512 MB de memória. O `render.yaml` cria o site e o banco no [Render](https://render.com) de uma vez
+(New > Blueprint). As variáveis de ambiente estão em
+[`deliverymds-backend/README.md`](deliverymds-backend/README.md#produção).
+
+```
+docker build -t delivery .
+docker run -p 8080:8080 -e DB_URL=... -e DB_USER=... -e DB_PASSWORD=... -e JWT_SEGREDO=... \
+  -e DONO_EMAIL=... -e DONO_SENHA=... delivery
+```
 

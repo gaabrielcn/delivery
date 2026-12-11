@@ -1,0 +1,9 @@
+# Perfil de desenvolvimento: ativo por padrão ao rodar no seu computador.
+spring:
+  datasource:
+    password: ${DB_PASSWORD:123}
+
+app:
+  jwt:
+    segredo: ${JWT_SEGREDO:segredo-de-desenvolvimento-nao-usar-em-producao-123456}
+  dados-exemplo: true
