@@ -34,6 +34,11 @@ export const routes: Routes = [
         loadComponent: () => import('./admin/conta').then((m) => m.Conta),
       },
       {
+        path: 'equipe',
+        title: 'Equipe | Painel',
+        loadComponent: () => import('./admin/equipe').then((m) => m.EquipeAdmin),
+      },
+      {
         path: 'entrega',
         title: 'Regiões de entrega | Painel',
         loadComponent: () => import('./admin/regioes').then((m) => m.RegioesAdmin),
